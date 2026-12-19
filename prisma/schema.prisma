@@ -1,8 +1,6 @@
-// Prisma schema for Bookmark Manager
-// Docs: https://pris.ly/d/prisma-schema
-
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -16,30 +14,25 @@ model User {
   passwordHash String
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
-
   bookmarks    Bookmark[]
   tags         Tag[]
   collections  Collection[]
 }
 
 model Bookmark {
-  id          String      @id @default(cuid())
-  url         String
-  title       String
-  description String?
-  siteName    String?
-  isFavourite Boolean     @default(false)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-
-  userId      String
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-
+  id           String      @id @default(cuid())
+  url          String
+  title        String
+  description  String?
+  siteName     String?
+  isFavourite  Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   collectionId String?
   collection   Collection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
-
-  tags        Tag[]
-
+  tags         Tag[]
   @@index([userId])
   @@index([collectionId])
 }
@@ -48,12 +41,9 @@ model Tag {
   id        String     @id @default(cuid())
   name      String
   createdAt DateTime   @default(now())
-
   userId    String
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   bookmarks Bookmark[]
-
   @@unique([userId, name])
   @@index([userId])
 }
@@ -62,12 +52,9 @@ model Collection {
   id        String     @id @default(cuid())
   name      String
   createdAt DateTime   @default(now())
-
   userId    String
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   bookmarks Bookmark[]
-
   @@unique([userId, name])
   @@index([userId])
 }
