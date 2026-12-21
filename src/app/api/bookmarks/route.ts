@@ -36,10 +36,16 @@ export async function POST(request: Request) {
         where: { id: data.collectionId, userId: user.id },
       });
       if (!collection) {
-        return NextResponse.json(
-          { error: "Collection not found" },
-          { status: 400 }
-        );
+        return NextResponse.json({ error: "Collection not found" }, { status: 400 });
+      }
+    }
+
+    if (data.tagIds?.length) {
+      const tags = await prisma.tag.findMany({
+        where: { id: { in: data.tagIds }, userId: user.id },
+      });
+      if (tags.length !== data.tagIds.length) {
+        return NextResponse.json({ error: "One or more tags not found" }, { status: 400 });
       }
     }
 
@@ -77,6 +83,9 @@ const listQuerySchema = z.object({
   sort: z.enum(["newest", "oldest", "title"]).default("newest"),
   collectionId: z.string().optional(),
   favouriteOnly: z.enum(["1", "0"]).optional(),
+  q: z.string().max(200).optional(),
+  from: z.string().optional(),
+  to: z.string().optional(),
 });
 
 export async function GET(request: Request) {
@@ -90,19 +99,33 @@ export async function GET(request: Request) {
     const parsed = listQuerySchema.safeParse(Object.fromEntries(searchParams));
     if (!parsed.success) {
       return NextResponse.json(
-        {
-          error: "Invalid query parameters",
-          details: parsed.error.flatten(),
-        },
+        { error: "Invalid query parameters", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
 
-    const { page, pageSize, sort, collectionId, favouriteOnly } = parsed.data;
+    const { page, pageSize, sort, collectionId, favouriteOnly, q, from, to } = parsed.data;
 
     const where: Record<string, unknown> = { userId: user.id };
     if (collectionId) where.collectionId = collectionId;
     if (favouriteOnly === "1") where.isFavourite = true;
+
+    if (q && q.trim().length > 0) {
+      const term = q.trim();
+      where.OR = [
+        { title: { contains: term, mode: "insensitive" } },
+        { url: { contains: term, mode: "insensitive" } },
+        { description: { contains: term, mode: "insensitive" } },
+        { tags: { some: { name: { contains: term, mode: "insensitive" } } } },
+      ];
+    }
+
+    if (from || to) {
+      const dateFilter: Record<string, Date> = {};
+      if (from) dateFilter.gte = new Date(from);
+      if (to) dateFilter.lte = new Date(to);
+      where.createdAt = dateFilter;
+    }
 
     const orderBy: Record<string, "asc" | "desc"> =
       sort === "title"
