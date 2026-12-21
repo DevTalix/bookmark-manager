@@ -7,6 +7,8 @@ import { signOut } from "next-auth/react";
 const links = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/bookmarks", label: "Bookmarks" },
+  { href: "/collections", label: "Collections" },
+  { href: "/tags", label: "Tags" },
 ];
 
 export default function AppShell({ children, email }: { children: React.ReactNode; email: string }) {
