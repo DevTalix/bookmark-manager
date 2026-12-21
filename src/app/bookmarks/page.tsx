@@ -2,7 +2,9 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { Suspense } from "react";
 import { getBaseUrl } from "@/lib/base-url";
+import SearchBar from "@/components/search-bar";
 
 type Bookmark = {
   id: string;
@@ -31,7 +33,13 @@ export const instant = false;
 export default async function BookmarksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ collectionId?: string; favouriteOnly?: string }>;
+  searchParams: Promise<{
+    collectionId?: string;
+    favouriteOnly?: string;
+    q?: string;
+    from?: string;
+    to?: string;
+  }>;
 }) {
   const session = await auth();
   if (!session?.user) redirect("/login");
@@ -39,9 +47,13 @@ export default async function BookmarksPage({
   const sp = await searchParams;
   const baseUrl = await getBaseUrl();
   const cookieStore = await cookies();
+
   const qs = new URLSearchParams();
   if (sp.collectionId) qs.set("collectionId", sp.collectionId);
   if (sp.favouriteOnly === "1") qs.set("favouriteOnly", "1");
+  if (sp.q) qs.set("q", sp.q);
+  if (sp.from) qs.set("from", sp.from);
+  if (sp.to) qs.set("to", sp.to);
 
   const [bRes, cRes] = await Promise.all([
     fetch(`${baseUrl}/api/bookmarks?${qs.toString()}`, {
@@ -59,7 +71,7 @@ export default async function BookmarksPage({
     : { bookmarks: [], total: 0, page: 1, pageSize: 20, totalPages: 1 };
   const collections: Collection[] = cRes.ok ? (await cRes.json()).collections ?? [] : [];
 
-  const isAll = !sp.collectionId && sp.favouriteOnly !== "1";
+  const isAll = !sp.collectionId && sp.favouriteOnly !== "1" && !sp.q && !sp.from && !sp.to;
 
   return (
     <div className="space-y-6">
@@ -68,6 +80,11 @@ export default async function BookmarksPage({
           <h1 className="text-2xl font-bold text-slate-900">Bookmarks</h1>
           <p className="mt-1 text-sm text-slate-600">
             {data.total} saved {data.total === 1 ? "bookmark" : "bookmarks"}
+            {sp.q && (
+              <>
+                {" "}matching <span className="font-semibold text-slate-900">"{sp.q}"</span>
+              </>
+            )}
           </p>
         </div>
         <Link
@@ -77,6 +94,10 @@ export default async function BookmarksPage({
           + Add bookmark
         </Link>
       </div>
+
+      <Suspense fallback={null}>
+        <SearchBar />
+      </Suspense>
 
       <div className="flex flex-wrap gap-2">
         <Link
@@ -113,13 +134,22 @@ export default async function BookmarksPage({
 
       {data.bookmarks.length === 0 ? (
         <div className="rounded-xl border border-dashed border-indigo-300 bg-white p-12 text-center">
-          <p className="text-slate-600">No bookmarks here yet.</p>
-          <Link
-            href="/bookmarks/new"
-            className="mt-4 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            Create a bookmark
-          </Link>
+          <p className="text-slate-600">
+            {sp.q ? `No bookmarks match "${sp.q}".` : "No bookmarks here yet."}
+          </p>
+          {sp.q && (
+            <Link href="/bookmarks" className="mt-3 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-800">
+              Clear search
+            </Link>
+          )}
+          {!sp.q && (
+            <Link
+              href="/bookmarks/new"
+              className="mt-4 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+            >
+              Create a bookmark
+            </Link>
+          )}
         </div>
       ) : (
         <div className="grid gap-4">
