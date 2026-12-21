@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Logo from "@/components/logo";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -18,7 +19,6 @@ export default function RegisterPage() {
     setFormError(null);
     setFieldErrors({});
     setSubmitting(true);
-
     try {
       const res = await fetch("/api/register", {
         method: "POST",
@@ -26,16 +26,14 @@ export default function RegisterPage() {
         body: JSON.stringify({ email, password, name: name || undefined }),
       });
       const data = await res.json();
-
       if (res.ok) {
         router.push("/login");
         return;
       }
-
-      if (res.status === 400 && data.details.fieldErrors) {
+      if (res.status === 400 && data.details?.fieldErrors) {
         setFieldErrors(data.details.fieldErrors);
       } else {
-        setFormError(data.error || "Registration failed");
+        setFormError(data.error ?? "Registration failed");
       }
     } catch {
       setFormError("Network error. Please try again.");
@@ -45,70 +43,45 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="mx-auto max-w-md px-4 py-12">
-      <h1 className="mb-6 text-2xl font-semibold">Create an account</h1>
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div>
-          <label htmlFor="email" className="block text-sm font-medium">Email</label>
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            className="mt-1 w-full rounded border px-3 py-2"
-          />
-          {fieldErrors.email?.map((msg) => (
-            <p key={msg} className="mt-1 text-sm text-red-600">{msg}</p>
-          ))}
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="w-full max-w-sm">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <Logo size={64} href="/register" variant="light" />
+          <p className="mt-2 text-sm text-slate-600">Create your account</p>
         </div>
-
-        <div>
-          <label htmlFor="name" className="block text-sm font-medium">Name (optional)</label>
-          <input
-            id="name"
-            type="text"
-            autoComplete="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full rounded border px-3 py-2"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="password" className="block text-sm font-medium">Password</label>
-          <input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            className="mt-1 w-full rounded border px-3 py-2"
-          />
-          {fieldErrors.password?.map((msg) => (
-            <p key={msg} className="mt-1 text-sm text-red-600">{msg}</p>
-          ))}
-        </div>
-
-        {formError && (
-          <p className="rounded bg-red-50 p-2 text-sm text-red-700">{formError}</p>
-        )}
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full rounded bg-black px-4 py-2 text-white disabled:opacity-50"
-        >
-          {submitting ? "Creating account..." : "Create account"}
-        </button>
-      </form>
-
-      <p className="mt-6 text-sm text-gray-600">
-        Already have an account?{" "}
-        <Link href="/login" className="text-blue-600 underline">Log in</Link>
-      </p>
+        <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm" noValidate>
+          <div>
+            <label htmlFor="email" className="block text-sm font-semibold text-slate-800">Email</label>
+            <input id="email" type="email" autoComplete="email" value={email}
+              onChange={(e) => setEmail(e.target.value)} required
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200" />
+            {fieldErrors.email?.map((m) => <p key={m} className="mt-1 text-sm font-medium text-red-600">{m}</p>)}
+          </div>
+          <div>
+            <label htmlFor="name" className="block text-sm font-semibold text-slate-800">Name (optional)</label>
+            <input id="name" type="text" autoComplete="name" value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200" />
+          </div>
+          <div>
+            <label htmlFor="password" className="block text-sm font-semibold text-slate-800">Password</label>
+            <input id="password" type="password" autoComplete="new-password" value={password}
+              onChange={(e) => setPassword(e.target.value)} required
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200" />
+            {fieldErrors.password?.map((m) => <p key={m} className="mt-1 text-sm font-medium text-red-600">{m}</p>)}
+          </div>
+          {formError && <p className="rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">{formError}</p>}
+          <button type="submit" disabled={submitting}
+            className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50">
+            {submitting ? "Creating account..." : "Create account"}
+          </button>
+        </form>
+        <p className="mt-6 text-center text-sm text-slate-600">
+          Already have an account?{" "}
+          <Link href="/login" className="font-semibold text-blue-600 hover:text-blue-800">Log in</Link>
+        </p>
+      </div>
     </main>
   );
 }
+
