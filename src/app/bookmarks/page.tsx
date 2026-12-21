@@ -24,21 +24,42 @@ type BookmarksResponse = {
   totalPages: number;
 };
 
+type Collection = { id: string; name: string; _count: { bookmarks: number } };
+
 export const instant = false;
 
-export default async function BookmarksPage() {
+export default async function BookmarksPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ collectionId?: string; favouriteOnly?: string }>;
+}) {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
+  const sp = await searchParams;
   const baseUrl = await getBaseUrl();
   const cookieStore = await cookies();
-  const res = await fetch(`${baseUrl}/api/bookmarks`, {
-    headers: { cookie: cookieStore.toString() },
-    cache: "no-store",
-  });
-  const data: BookmarksResponse = res.ok
-    ? await res.json()
+  const qs = new URLSearchParams();
+  if (sp.collectionId) qs.set("collectionId", sp.collectionId);
+  if (sp.favouriteOnly === "1") qs.set("favouriteOnly", "1");
+
+  const [bRes, cRes] = await Promise.all([
+    fetch(`${baseUrl}/api/bookmarks?${qs.toString()}`, {
+      headers: { cookie: cookieStore.toString() },
+      cache: "no-store",
+    }),
+    fetch(`${baseUrl}/api/collections`, {
+      headers: { cookie: cookieStore.toString() },
+      cache: "no-store",
+    }),
+  ]);
+
+  const data: BookmarksResponse = bRes.ok
+    ? await bRes.json()
     : { bookmarks: [], total: 0, page: 1, pageSize: 20, totalPages: 1 };
+  const collections: Collection[] = cRes.ok ? (await cRes.json()).collections ?? [] : [];
+
+  const isAll = !sp.collectionId && sp.favouriteOnly !== "1";
 
   return (
     <div className="space-y-6">
@@ -57,14 +78,47 @@ export default async function BookmarksPage() {
         </Link>
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        <Link
+          href="/bookmarks"
+          className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+            isAll ? "bg-indigo-600 text-white" : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
+          }`}
+        >
+          All
+        </Link>
+        <Link
+          href="/bookmarks?favouriteOnly=1"
+          className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+            sp.favouriteOnly === "1" ? "bg-indigo-600 text-white" : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
+          }`}
+        >
+          ? Favourites
+        </Link>
+        {collections.map((c) => {
+          const active = sp.collectionId === c.id;
+          return (
+            <Link
+              key={c.id}
+              href={`/bookmarks?collectionId=${c.id}`}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                active ? "bg-indigo-600 text-white" : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
+              }`}
+            >
+              {c.name}
+            </Link>
+          );
+        })}
+      </div>
+
       {data.bookmarks.length === 0 ? (
         <div className="rounded-xl border border-dashed border-indigo-300 bg-white p-12 text-center">
-          <p className="text-slate-600">No bookmarks yet.</p>
+          <p className="text-slate-600">No bookmarks here yet.</p>
           <Link
             href="/bookmarks/new"
             className="mt-4 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
           >
-            Create your first bookmark
+            Create a bookmark
           </Link>
         </div>
       ) : (
@@ -82,32 +136,21 @@ export default async function BookmarksPage() {
                     rel="noopener noreferrer"
                     className="text-base font-semibold text-slate-900 hover:text-indigo-600"
                   >
-                    {b.title}
+                    {b.title} {b.isFavourite && <span className="text-amber-500">?</span>}
                   </a>
                   <p className="mt-1 truncate text-sm text-slate-500">{b.url}</p>
                   {b.description && (
-                    <p className="mt-2 text-sm leading-relaxed text-slate-700">
-                      {b.description}
-                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-700">{b.description}</p>
                   )}
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                     {b.siteName && (
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-medium text-slate-700">
-                        {b.siteName}
-                      </span>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-medium text-slate-700">{b.siteName}</span>
                     )}
                     {b.collection && (
-                      <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 font-medium text-indigo-800">
-                        {b.collection.name}
-                      </span>
+                      <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 font-medium text-indigo-800">{b.collection.name}</span>
                     )}
                     {b.tags.map((t) => (
-                      <span
-                        key={t.id}
-                        className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-indigo-700"
-                      >
-                        #{t.name}
-                      </span>
+                      <span key={t.id} className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-indigo-700">#{t.name}</span>
                     ))}
                   </div>
                 </div>
@@ -124,9 +167,7 @@ export default async function BookmarksPage() {
       )}
 
       {data.totalPages > 1 && (
-        <p className="text-center text-sm text-slate-500">
-          Page {data.page} of {data.totalPages}
-        </p>
+        <p className="text-center text-sm text-slate-500">Page {data.page} of {data.totalPages}</p>
       )}
     </div>
   );
