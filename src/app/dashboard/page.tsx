@@ -2,6 +2,7 @@ export const instant = false;
 
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import LogoutButton from "@/components/logout-button";
 
 export default async function DashboardPage() {
@@ -19,9 +20,12 @@ export default async function DashboardPage() {
       <p className="mt-4 text-gray-600">
         Signed in as <span className="font-medium text-black">{session.user.email}</span>
       </p>
-      <p className="mt-6 text-sm text-gray-500">
-        Bookmark management coming soon. This is a placeholder for the real dashboard.
-      </p>
+      <Link
+        href="/bookmarks"
+        className="mt-6 inline-block rounded bg-black px-4 py-2 text-sm text-white"
+      >
+        View bookmarks
+      </Link>
     </main>
   );
 }
